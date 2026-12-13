@@ -68,6 +68,9 @@ public:
 
     // get meta sensor struct
     const sensor_t& getDynamicMetaSensor() const;
+
+    // dump all active sensors
+    std::string dump() const;
 protected:
     DynamicSensorManager(int handleBase, int handleMax, SensorEventCallback* callback);
 private:
@@ -128,7 +131,7 @@ private:
     // Sensor operation queue. Calls to the sensor HAL should complete within ~1
     // second, but to permit delayed replies due to sniff mode, etc., we use a
     // slightly longer timeout here.
-std::chrono::milliseconds kSensorOpTimeout = std::chrono::milliseconds(1600);
+    const std::chrono::milliseconds kSensorOpTimeout;
     std::mutex mSensorOpQueueLock;
     std::queue<std::pair<uint64_t, std::shared_future<int>>> mSensorOpQueue;
     uint64_t mNextSensorOpIndex = 0;

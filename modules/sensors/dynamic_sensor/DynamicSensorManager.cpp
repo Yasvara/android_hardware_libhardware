@@ -25,6 +25,7 @@
 #include <cutils/properties.h>
 
 #include <cassert>
+#include <sstream>
 
 namespace android {
 namespace SensorHalExt {
@@ -66,10 +67,6 @@ DynamicSensorManager::DynamicSensorManager(int handleBase, int handleMax,
         SENSOR_FLAG_SPECIAL_REPORTING_MODE | SENSOR_FLAG_WAKE_UP,
         { NULL, NULL }
     };
-
-    kSensorOpTimeout = std::chrono::milliseconds(
-            (uint32_t)property_get_int32(
-                "vendor.dynamic_sensor.setup.timeout.ms", 900));
 }
 
 DynamicSensorManager::~DynamicSensorManager() {
@@ -373,6 +370,21 @@ void DynamicSensorManager::ConnectionReport::
     event->timestamp = elapsedRealtimeNano();
     event->dynamic_sensor_meta.connected = false;
     event->dynamic_sensor_meta.handle = handle;
+}
+
+std::string DynamicSensorManager::dump() const {
+    std::lock_guard<std::mutex> lk(mLock);
+    std::ostringstream ss;
+    ss << "active dynamic sensors count: " << mMap.size() << "\n";
+    for (const auto& [handle, wpSensor] : mMap) {
+        sp<BaseSensorObject> sensor = wpSensor.promote();
+        if (sensor == nullptr) {
+            continue;
+        }
+        ss << "sensor handle: " << handle << "\n";
+        ss << sensor->dump() << "\n";
+    }
+    return ss.str();
 }
 
 } // namespace SensorHalExt
